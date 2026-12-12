@@ -1,0 +1,108 @@
+<!doctype html><html lang=it><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Archivio personale</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vw;max-width:1390px;background:#f4f4ef;color:#192f31;font:15px system-ui}header,nav,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.055em;margin:10px 0 22px}small,summary{color:#587071}b{letter-spacing:.1em;font-size:12px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}article,main{background:white;border-radius:18px;padding:22px}article:first-child{background:#123d3c;color:white}strong{display:block;font-size:30px;letter-spacing:-.04em;margin:8px 0}main{margin:18px 0}button,input,select{font:inherit;border:1px solid #d5deda;border-radius:10px;background:white;color:inherit;padding:10px;max-width:100%}button,summary{cursor:pointer}button:hover,.on{background:#c9f098;color:#183536}input[type=search]{flex:1;min-width:190px}nav{justify-content:flex-start;margin:14px 0}#bar{display:flex;overflow:hidden;border-radius:8px;margin:16px 0;height:20px}#bar button{padding:0;border:0;border-radius:0}i{display:inline-block;width:10px;height:10px;border-radius:100%;margin-right:6px}.row{display:grid;grid-template-columns:1fr 105px 108px;align-items:center;border-top:1px solid #e6ebe8;padding:13px 0;gap:10px;overflow-wrap:anywhere}.row span{text-align:right}a{color:#086459;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}footer{margin-top:16px}p,details{line-height:1.55}#areas button{border:0;font-size:14px} @media(max-width:620px){.row{grid-template-columns:1fr 80px}.row span:last-child{display:none}main{padding:14px}}
+
+#modes button{flex:1;padding:16px;font-weight:600}#modes .on,.composer button{background:#123d3c;color:white}.composer{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:start;min-width:0}.composer textarea{font:inherit;resize:vertical;min-height:44px;width:100%;padding:10px;border:1px solid #c9d8d3;border-radius:10px;background:#fafcf9;color:#123d3c}.composer textarea:focus{outline:2px solid #64b7a3}.composer div{grid-column:1/-1;white-space:pre-wrap;font-size:14px;max-height:230px;overflow:auto;line-height:1.55}.composer div:not(:empty){background:#e8f4ec;padding:12px;border-radius:10px}.row{grid-template-columns:minmax(0,1.3fr) 92px 96px minmax(310px,1fr);gap:16px}.row>span{font-size:14px}#connection{color:#176454}button:disabled{opacity:.55;cursor:default}@media(max-width:970px){.row{grid-template-columns:1fr 85px 95px}.composer{grid-column:1/-1}}@media(max-width:560px){.row{grid-template-columns:1fr 80px}.row>span:nth-child(3){display:none}}[hidden]{display:none!important}
+</style>
+<header><b>● &nbsp; ARCHIVIO PERSONALE</b><small id=stamp></small></header><h1>Il mio archivio</h1><section id=cards></section>
+<nav id=modes></nav><p id=note></p><main id=folders><div class=line><b>SPAZIO PER CARTELLA</b><button id=reset>Azzera filtri</button></div><div id=bar></div><div id=areas></div></main>
+<main><nav><input id=q type=search placeholder="Cerca nome, progetto o estensione" aria-label="Cerca"><select id=order><option>Più grandi</option><option>Ultima modifica</option><option>Nome A–Z</option><option>Prima rilevazione</option></select><input id=when type=date title="Prima rilevazione"></nav><nav id=tabs></nav><div class=line><p id=count></p><small>Dimensione · Modifica</small></div><div class=line><small id=connection>Collegamento a Codex…</small><button id=reconnect>Ricollega</button></div><p>Scrivi accanto all’elemento e premi Invia o ⌘ Invio. La risposta compare qui. Se l’invio si interrompe, la richiesta rimane nella coda locale. Ricarica per leggere l’esito.</p><div id=list></div><footer><button id=back>← Indietro</button><span id=page></span><button id=next>Avanti →</button></footer></main>
+<details open><summary>Come leggere i dati</summary><p>Le dimensioni logiche includono eventuali percorsi che condividono spazio. Lo spazio libero riguarda il volume intero. Sono esclusi file nascosti, collegamenti, blocchi di Office, pacchetti di app e librerie Foto e Musica, oltre alla dashboard stessa. I file tecnici sono classificati per percorso. Il filtro data usa la prima rilevazione, stimata dalla creazione locale per l’inventario iniziale. Le modifiche successive alle 18 entrano nel controllo seguente. I link aprono file locali. Sotto ogni nome trovi il percorso nella cartella utente.</p><a href="Resoconti/">Apri lo storico dei resoconti →</a></details>
+<script>
+const [all,base,free,stamp,today,errors,hasOld]=@@DATA@@;
+const $=s=>document.getElementById(s),fmt=n=>n.toLocaleString('it-IT'),size=n=>{let i=0;while(n>=1000&&i<4){i++;n/=1000}return fmt(+n.toFixed(2))+' '+['B','KB','MB','GB','TB'][i]},sum=a=>a.reduce((s,v)=>s+v[1],0),esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+$('stamp').textContent=stamp+'   ·   '+(errors?errors+' errori di accesso':'Scansione locale');
+let fresh=all.filter(v=>v[3]==today),rev=all.filter(v=>v[6]);
+$('cards').innerHTML=[['File personali e tecnici',size(sum(all)),fmt(all.length)+' file'],[hasOld?'Rilevati oggi':'Creati oggi · stima',size(sum(fresh)),fmt(fresh.length)+' file'],['Da controllare',size(sum(rev)),rev.length+' copie in revisione'],['Spazio libero',size(free),'Volume del Mac']].map(([a,b,c])=>'<article>'+a+'<strong>'+b+'</strong>'+c+'</article>').join('');
+const extras=@@EXTRA@@,apps=extras.filter(v=>v[8]=='App'),models=extras.filter(v=>v[8]!='App');
+const kinds=['File','Applicazioni','Modelli IA'],sets=[all,apps,models];
+let mode=0;
+const full=v=>v[8]?v[0]:base+'/'+v[0],title=v=>v[7]||v[0].split('/').pop();
+function switchTo(i){
+ mode=i;$('modes').replaceChildren();
+ sets.forEach((s,j)=>btn('modes',kinds[j]+' · '+fmt(s.length)+' · '+size(sum(s)),()=>switchTo(j),i===j?'on':''));
+ $('when').hidden=!!i;$('order').options[3].disabled=!!i;
+ $('note').textContent=['Puoi chiedere di spostare, rinominare o mettere nel Cestino un file.','Le disinstallazioni richiedono autorizzazioni specifiche. Le dimensioni indicate riguardano solo le app. Prima di rimuovere profili o dati personali ti chiedo conferma.','Hugging Face, Ollama e Whisper. I download parziali e i dati comuni sono separati. Rimuovere un modello può richiedere un nuovo download.'][i];
+ $('folders').hidden=!!i;$('q').value='';$('when').value='';$('order').selectedIndex=0;
+ $('q').placeholder=['Cerca nome, progetto o estensione','Cerca applicazione','Cerca modello o gestore'][i];area='';tab=0;run()
+}
+const chats=new Map(),drafts=new Map();
+function persist(){
+ try{localStorage.setItem('archivioMacPublicV1',JSON.stringify([...chats].slice(-60)))}catch{}
+}
+async function request(route,data){
+ const r=await fetch('http://127.0.0.1:@@PORT@@/'+route,{method:'POST',headers:{'Content-Type':'application/json','X-Archivio':'@@KEY@@'},body:JSON.stringify(data),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(7000)});
+ if(!r.ok)throw Error();
+ return r.json()
+}
+async function ready(){
+ try{await request('pronto',{});$('connection').textContent='●  Collegamento locale attivo'}
+ catch{$('connection').textContent='Collegamento non disponibile · consenti la rete locale e riprova'}
+}
+function paint(path){
+ const chat=chats.get(path);
+ for(const form of document.querySelectorAll('.composer')){
+  if(form.key!==path)continue;
+  const [msg,send,status]=form.children;
+  send.disabled=!!chat?.busy;
+  msg.disabled=!!chat?.busy;
+  status.textContent=chat?[chat.text,chat.state,chat.answer].filter(Boolean).join('\n'):'';
+  if(chat?.state==='Da verificare'){let check=document.createElement('button');check.type='button';check.textContent='Aggiorna esito';check.onclick=()=>watch(path,chat);status.append(document.createElement('br'),check)}
+ }
+}
+async function watch(path,chat){
+ if(chats.get(path)!==chat)return;
+ try{
+  [chat.state,chat.answer]=await request('stato',{id:chat.id});
+  chat.busy=['In coda','In elaborazione'].includes(chat.state);
+ }catch{chat.state='In attesa di riconnessione'}
+ persist();paint(path);
+ if(chat.busy)setTimeout(()=>watch(path,chat),3500)
+}
+function composer(v){
+ const path=full(v),f=document.createElement('form'),m=document.createElement('textarea'),b=document.createElement('button'),status=document.createElement('div');
+ f.className='composer';f.key=path;
+ m.rows=1;m.maxLength=2000;m.required=true;m.value=drafts.get(path)||'';
+ m.placeholder=v[8]=='App'?'Es. Quanto spazio occupa?':v[8]?'Chiedi di questi dati…':'Cosa vuoi fare con questo file?';
+ m.setAttribute('aria-label','Messaggio per '+title(v));
+ m.oninput=()=>{drafts.set(path,m.value);m.style.height='auto';m.style.height=Math.min(145,m.scrollHeight+3)+'px'};
+ m.onkeydown=e=>{if(e.key=='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();f.requestSubmit()}};
+ b.textContent='Invia ↗';status.setAttribute('aria-live','polite');f.append(m,b,status);
+ f.onsubmit=async e=>{
+  e.preventDefault();let text=m.value.trim();if(!text||chats.get(path)?.busy)return;
+  const chat={id:crypto.randomUUID(),text,state:'Invio in corso…',busy:true};
+  chats.set(path,chat);paint(path);
+  try{
+   await request('invia',{id:chat.id,messaggio:text,percorso:path,tipo:v[8]||'File',byte:v[1],modifica:v[2]});
+   drafts.delete(path);m.value='';m.style.height='';chat.state='In coda';persist();paint(path);watch(path,chat)
+  }catch{chat.state='Invio non confermato. Controlla la chat prima di riprovare.';chat.busy=false;paint(path);ready()}
+ };
+ return f
+}
+try{for(const [path,c] of JSON.parse(localStorage.getItem('archivioMacPublicV1')||'[]')){if(c.state==='Esito incerto'){c.state='Invio precedente non confermato';c.answer='Nessun reinvio automatico. Controlla prima di inviare di nuovo.'}chats.set(path,c);if(c.busy||c.state==='Da verificare')watch(path,c)}}catch{}
+$('reconnect').onclick=ready;ready()
+let area='',tab=0,p=0,filtered;
+let colors=['#13786e','#8fcabc','#e6ac58','#aa9ad3','#8098ae','#bace68'];
+function btn(id,label,fn,cls=''){let b=document.createElement('button');b.innerHTML=label;b.onclick=fn;b.className=cls;$(id).append(b);return b}
+let roots=['Desktop','Documents','Downloads','Music','Movies','Pictures'];
+function run(){p=0;let words=norm($('q').value).split(/\s+/),date=$('when').value;
+let groups=mode==1?['Tutte']:['Tutti','Hugging Face','Ollama','Whisper','Parziale','Condivisi'];
+filtered=sets[mode].filter(v=>(!date||v[3]==date)&&(mode?(tab==0||v[8]==groups[tab]):[true,v[3]==today,v[6],v[1]>=100000000,/da (classificare|identificare|attribuire)/i.test(v[0]),!v[5],v[5]][tab])&&(!words[0]&&words.length==1||words.every(w=>norm([v[0],v[7],v[8]].join(' ')).includes(w))));
+$('bar').replaceChildren();$('areas').replaceChildren();$('tabs').replaceChildren();
+let total=sum(filtered);
+roots.forEach((r,i)=>{let n=sum(filtered.filter(v=>v[0].startsWith(r+'/'))),fn=()=>{area=area==r?'':r;run()};if(n){let b=btn('bar','',fn);b.style.cssText='background:'+colors[i]+';width:'+n/total*100+'%';b.title=r+' '+size(n)}btn('areas','<i style="background:'+colors[i]+'"></i>'+r+' '+size(n),fn,area==r?'on':'')});
+(mode?groups:['Tutti','Oggi','In revisione','≥ 100 MB','Da classificare','Escludi tecnici','Tecnici']).forEach((t,i)=>btn('tabs',t,()=>{tab=i;run()},i==tab?'on':''));
+if(area)filtered=filtered.filter(v=>v[0].startsWith(area+'/'));
+filtered.sort([(a,b)=>b[1]-a[1],(a,b)=>b[2].localeCompare(a[2]),(a,b)=>title(a).localeCompare(title(b)),(a,b)=>b[3].localeCompare(a[3])][$('order').selectedIndex]);
+$('count').textContent=fmt(filtered.length)+ ' elementi  ·  '+size(sum(filtered))+'  '+area;draw()}
+function draw(){let n=Math.max(1,Math.ceil(filtered.length/40));$('back').disabled=!p;$('next').disabled=p>=n-1;$('page').textContent=(p+1)+' / '+n;
+$('list').replaceChildren();
+for(let v of filtered.slice(p*40,p*40+40)){
+ let path=full(v),row=document.createElement('div');row.className='row';
+ let name=esc(title(v)),label=v[8]?'<strong style="font-size:16px;letter-spacing:0">'+name+'</strong>':'<a target=_blank rel=noopener href="file://'+path.split('/').map(encodeURIComponent).join('/')+'">'+name+'</a>';
+ row.innerHTML='<div>'+label+'<small>'+esc(v[8]?v[8]+' · '+v[9]:v[5]?'File tecnico':'')+'</small><br><small>'+esc(path.slice(0,path.lastIndexOf('/')+1))+'</small>' + '</div><span>'+size(v[1])+'</span><span>'+v[2].split('-').reverse().join('/')+'</span>';
+ row.append(composer(v));$('list').append(row);paint(path)
+}
+if(!filtered.length)$('list').textContent='Nessun risultato'}
+$('next').onclick=()=>{p++;draw();$('count').scrollIntoView()};$('back').onclick=()=>{p--;draw();$('count').scrollIntoView()};$('reset').onclick=()=>{area=$('q').value=$('when').value='';tab=$('order').selectedIndex=0;run()};for(let id of ['q','when','order'])$(id).oninput=run;switchTo(0)
+</script></html>

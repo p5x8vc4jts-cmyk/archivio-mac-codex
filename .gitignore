@@ -1,0 +1,10 @@
+# Allow only the distribution files
+/*
+!/.gitignore
+!/README.md
+!/ROUTINE.md
+!/aggiorna.py
+!/catalogo.py
+!/collegamento.py
+!/modello.html
+!/configura.py
